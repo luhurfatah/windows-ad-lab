@@ -5,8 +5,8 @@ In this lab, you will configure a Windows Server 2022 instance as the first Doma
 
 ## Prerequisites
 1. **Terraform Applied**: Ensure you have run `terraform apply` and the distinct resources are created.
-2. **Connectivity**: Retrieve the Public IP and Private Key from the Terraform outputs (`terraform output`).
-   - Decrypt the Administrator password using the PEM file.
+2. **Connectivity**: Retrieve the **Public IP** and **Private Key** from the Terraform outputs (`terraform output`).
+   - Decrypt the **Administrator** password using the `.pem` file.
 
 ## Step 1: Connect to the Server
 1. Open your RDP client (Remote Desktop Connection).
@@ -35,16 +35,16 @@ You installed the **Active Directory Domain Services (AD DS)** role, which inclu
 Microsoft separates "installing binaries" from "configuring the domain" to allow flexibility—you can install AD DS on multiple servers and promote them later.
 
 ## Step 3: Promote to Domain Controller
-1. In the notification flag (top right of Server Manager), click **Promote this server to a domain controller**.
+1. In the notification flag (top right of **Server Manager**), click **Promote this server to a domain controller**.
 2. Select **Add a new forest**.
-3. Root domain name: `corp.example.com` (or your choice). Click **Next**.
+3. **Root domain name**: `corp.example.com` (or your preferred name). Click **Next**.
 4. **Domain Controller Options**:
-   - Forest/Domain functional level: **Windows Server 2016**.
+   - **Forest/Domain functional level**: `Windows Server 2016`.
    - Ensure **DNS Server** and **Global Catalog (GC)** are checked.
-   - Enter a DSRM Password (e.g., `Passw0rd123!`). REMEMBER THIS.
-5. Click **Next** past DNS Options (warning is normal).
-6. NetBIOS name: `CORP` (Auto-populated).
-7. Paths: Default.
+   - Enter a **DSRM Password** (e.g., `Passw0rd123!`). REMEMBER THIS.
+5. Click **Next** past **DNS Options** (warning is normal).
+6. **NetBIOS name**: `CORP` (Auto-populated).
+7. **Paths**: Default.
 8. **Prerequisites Check**: Wait for it to pass (green check).
 9. Click **Install**.
 10. The server will **restart automatically**.
@@ -71,24 +71,24 @@ You created a **new Active Directory Forest** and promoted this server to be the
 1. Reconnect via RDP after 5-10 minutes.
    - **Login**: `CORP\Administrator` (You are now a Domain Admin!).
 2. Open **Tools** > **DNS**.
-3. Expand `DC1` > `Forward Lookup Zones` > `corp.example.com`.
+3. Expand **DC1** > **Forward Lookup Zones** > `corp.example.com`.
    - Verify you see `_msdcs`, `_sites`, `_tcp`, `_udp` folders (SRV records).
 4. **Reverse Lookup Zone**:
    - Right-click **Reverse Lookup Zones** > **New Zone**.
-   - **Zone Type**: Primary Zone > Ensure "Store the zone in Active Directory" is checked > Next.
-   - **Replication Scope**: Select "To all DNS servers running on domain controllers in this domain: corp.example.com" > Next.
-   - **Reverse Lookup Zone Name**: IPv4 Reverse Lookup Zone > Next.
-   - Network ID: `10.0.1` (First 3 octets of your Subnet CIDR: 10.0.1.0/24).
-   - **Dynamic Update**: Select "Allow only secure dynamic updates" > Next.
-   - Finish.
+   - **Zone Type**: **Primary Zone** > Ensure **Store the zone in Active Directory** is checked > **Next**.
+   - **Replication Scope**: Select **To all DNS servers running on domain controllers in this domain: corp.example.com** > **Next**.
+   - **Reverse Lookup Zone Name**: **IPv4 Reverse Lookup Zone** > **Next**.
+   - **Network ID**: `10.0.1` (First 3 octets of your Subnet CIDR: `10.0.1.0/24`).
+   - **Dynamic Update**: Select **Allow only secure dynamic updates** > **Next**.
+   - **Finish**.
 5. **Register PTR Records**:
    - The zone is now created but empty. The DC needs to register its PTR record.
    - Open **PowerShell (Admin)** on the DC.
    - Run: `ipconfig /registerdns`
    - Wait 30-60 seconds for DNS registration to complete.
 6. **Verify PTR Record**:
-   - In DNS Manager, expand `Reverse Lookup Zones` > `1.0.10.in-addr.arpa`.
-   - You should see a PTR record (e.g., `172` if your DC IP is `10.0.1.172`).
+   - In **DNS Manager**, expand **Reverse Lookup Zones** > `1.0.10.in-addr.arpa`.
+   - You should see a **PTR record** (e.g., `172` if your DC IP is `10.0.1.172`).
    - Double-click it to verify it points to your DC's FQDN (e.g., `DC1.corp.example.com`).
 
 ### 🔍 What Just Happened?
@@ -138,7 +138,7 @@ It should return the hostname of that IP.
 ## Step 5: Create OU Structure
 1. Open **Tools** > **Active Directory Users and Computers (ADUC)**.
 2. Right-click the domain (`corp.example.com`) > **New** > **Organizational Unit**.
-   - Name: `_Corp` (Underscore keeps it at the top).
+   - **Name**: `_Corp` (Underscore keeps it at the top).
 3. **Create the Nested Structure**:
    Follow this tree to build your organization. For each level, right-click the **parent** OU > **New** > **Organizational Unit**.
 
@@ -186,10 +186,10 @@ It sorts to the top alphabetically, making it easy to find. It also separates yo
 
 ## Step 6: Create an Admin User
 1. In `_Corp\Users\Admins`, right-click > **New** > **User**.
-2. First Name: `Jane`, Logon Name: `jane.admin`.
-3. Password: `Passw0rd123!`.
+2. **First Name**: `Jane`, **Logon Name**: `jane.admin`.
+3. **Password**: `Passw0rd123!`.
 4. Right-click the new user > **Properties** > **Member Of**.
-5. Add `Domain Admins`.
+5. Add the **Domain Admins** group.
 
 ### 🔍 What Just Happened?
 You created a **named administrator account** instead of using the default `Administrator` account.
