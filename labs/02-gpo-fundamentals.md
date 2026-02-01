@@ -12,7 +12,8 @@ In this lab, you will join a client machine to the domain and create your first 
    - Use the same **Key/Password** as the DC initially.
 2. **Configure DNS**:
    - Open **Network Connections** (`ncpa.cpl`).
-   - Right-click **Ethernet** > **Properties** > **IPv4**.
+   - Right-click **Ethernet** > **Properties**.
+   - Select **Internet Protocol Version 4 (TCP/IPv4)** > **Properties**.
    - Set **Preferred DNS server** to the **Private IP of your DC** (e.g., `10.0.1.x`).
    - Click **OK**.
 3. Open **CMD** and ping the domain: `ping corp.example.com`.

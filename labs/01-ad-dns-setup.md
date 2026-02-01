@@ -14,7 +14,16 @@ In this lab, you will configure a Windows Server 2022 instance as the first Doma
 3. Username: `Administrator`.
 4. Password: [Decrypted Password from Terraform].
 
-## Step 2: Install AD DS Role
+## Step 2: Rename the Server
+*It is best practice to rename your server before promoting it to a Domain Controller.*
+1. In **Server Manager**, click **Local Server** on the left.
+2. Click the default computer name (e.g., `EC2AMAZ-...`).
+3. Click **Change...**.
+4. Computer name: `DC1`.
+5. Click **OK** and **Restart** the server immediately.
+6. Reconnect via RDP.
+
+## Step 3: Install AD DS Role
 1. Open **Server Manager** (it usually opens automatically).
 2. Click **Manage** > **Add Roles and Features**.
 3. Click **Next** until you reach **Server Roles**.
@@ -81,6 +90,7 @@ You created a **new Active Directory Forest** and promoted this server to be the
    - **Network ID**: `10.0.1` (First 3 octets of your Subnet CIDR: `10.0.1.0/24`).
    - **Dynamic Update**: Select **Allow only secure dynamic updates** > **Next**.
    - **Finish**.
+
 5. **Register PTR Records**:
    - The zone is now created but empty. The DC needs to register its PTR record.
    - Open **PowerShell (Admin)** on the DC.
@@ -90,6 +100,9 @@ You created a **new Active Directory Forest** and promoted this server to be the
    - In **DNS Manager**, expand **Reverse Lookup Zones** > `1.0.10.in-addr.arpa`.
    - You should see a **PTR record** (e.g., `172` if your DC IP is `10.0.1.172`).
    - Double-click it to verify it points to your DC's FQDN (e.g., `DC1.corp.example.com`).
+
+   > [!TIP]
+   > **Still nothing?** If `ipconfig /registerdns` didn't create the record, go to **Forward Lookup Zones** > double-click your **DC1** (Host A) record > check **Update associated pointer (PTR) record** > **OK**. This forces the registration!
 
 ### 🔍 What Just Happened?
 **SRV Records (`_tcp`, `_udp` folders):**  
@@ -124,16 +137,6 @@ After creating the zone, you can test with:
 nslookup 10.0.1.x
 ```
 It should return the hostname of that IP.
-
-> [!NOTE]
-> **Why did nslookup fail immediately after creating the zone?**
-> You might notice that `nslookup` worked *before* creating the zone (returning an AWS internal name) but returned "Non-existent domain" *immediately after* creation.
->
-> This is because:
-> 1. **Before**: Your DC didn't know about the `1.0.10.in-addr.arpa` zone, so it forwarded the request to AWS DNS.
-> 2. **After**: Your DC is now **Authoritative** for the zone. It says "I own this zone!". But since the zone is **empty** (no PTR records yet), it correctly answers: "I own this space, and I am certain this record does not exist."
->
-> Running `ipconfig /registerdns` (Step 5) fixes this by adding the missing record.
 
 ## Step 5: Create OU Structure
 1. Open **Tools** > **Active Directory Users and Computers (ADUC)**.
