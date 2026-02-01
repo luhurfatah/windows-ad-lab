@@ -31,8 +31,8 @@ terraform init
 terraform apply
 ```
 This provisions:
-- **VPC/Network**: 10.0.0.0/16
-- **DC1**: Primary Domain Controller (Windows Server 2022)
+    - **VPC/Network**: 10.0.0.0/16
+    - **Domain**: corp.example.com
 - **Client1**: Workstation/Member Server
 - **DC2**: Secondary Domain Controller
 

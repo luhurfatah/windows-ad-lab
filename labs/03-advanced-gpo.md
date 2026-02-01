@@ -18,6 +18,23 @@ Go beyond basic GPOs by mastering filtering, targeting, and software distributio
    - Login as `jane.admin` (It should apply).
    - Login as another user (It should NOT apply).
 
+### 🔍 What Just Happened?
+**Security Filtering** controls **who** the GPO applies to, even within the same OU.
+
+**How it works:**
+- By default, GPOs apply to `Authenticated Users` (everyone)
+- You can restrict to specific users/groups by modifying the **Security Filtering** list
+- The group must have both **Read** and **Apply Group Policy** permissions
+
+**When to use:**
+- Department-specific policies (HR gets different settings than IT)
+- Temporary restrictions (contractors vs full-time employees)
+- Pilot testing (apply to a test group before rolling out to everyone)
+
+**Alternative: Group Policy Loopback**  
+For computer-based targeting (e.g., "apply these user settings on kiosk computers"), use Loopback Processing instead.
+
+
 ## Step 2: WMI Filtering
 *Objective: Apply a GPO only if the OS matches a query (e.g., Windows Server).*
 
@@ -27,6 +44,23 @@ Go beyond basic GPOs by mastering filtering, targeting, and software distributio
 4. Create a GPO: `Server-Baseline`. Link to `_Corp\Computers\Servers`.
 5. at the bottom of the GPO Scope tab, select **WMI Filtering**: `Servers Only`.
 6. This GPO will now *skip* any checking machine that isn't a Server.
+
+### 🔍 What Just Happened?
+**WMI Filtering** adds a **conditional check** before applying a GPO.
+
+**How it works:**
+- WMI (Windows Management Instrumentation) queries system information
+- If the query returns `TRUE`, the GPO applies; if `FALSE`, it's skipped
+- Evaluated **before** the GPO is downloaded (saves bandwidth)
+
+**Common Use Cases:**
+- OS version: `SELECT * FROM Win32_OperatingSystem WHERE Version LIKE '10.0%'` (Windows 10/11)
+- Disk space: `SELECT * FROM Win32_LogicalDisk WHERE FreeSpace < 10737418240` (less than 10GB free)
+- Laptop detection: `SELECT * FROM Win32_Battery` (has battery = laptop)
+
+**Performance Note:**  
+WMI queries add overhead. Use sparingly and keep queries simple.
+
 
 ## Step 3: Item-Level Targeting (Preferences)
 *Objective: Map a drive ONLY if the user is in a specific group, without separate GPOs.*
@@ -39,6 +73,26 @@ Go beyond basic GPOs by mastering filtering, targeting, and software distributio
 6. **New Item** > **Security Group**.
 7. Select Group: `HR_Users`.
 8. Validation: Now `X:` drive only maps for HR members, even though the GPO applies to everyone.
+
+### 🔍 What Just Happened?
+**Item-Level Targeting (ILT)** is like "mini-WMI filtering" but for **individual preference items**.
+
+**Difference from Security Filtering:**
+- **Security Filtering**: Controls the entire GPO (all settings)
+- **Item-Level Targeting**: Controls a single preference item (one drive map, one registry key, etc.)
+
+**Available Targeting Items:**
+- Security Group membership
+- Computer Name (wildcards supported: `KIOSK-*`)
+- IP Address Range
+- Operating System
+- Environment Variables
+- File/Folder existence
+
+**Power Feature: Boolean Logic**  
+You can combine conditions with AND/OR/NOT:  
+*"Apply if user is in HR_Users AND computer name starts with LAPTOP-"*
+
 
 ## Step 4: Software Deployment (MSI) via GPO
 *The "Native" alternative to SCCM for simple deployments.*
@@ -61,3 +115,30 @@ Go beyond basic GPOs by mastering filtering, targeting, and software distributio
    - During boot, you will see "Installing managed software 7-Zip...".
 5. **Verify**:
    - Login. 7-Zip should be installed in Start Menu.
+
+### 🔍 What Just Happened?
+You deployed software using **Group Policy Software Installation (GPSI)**—the native, free alternative to SCCM for basic deployments.
+
+**How it works:**
+1. GPO points to an MSI file on a network share
+2. At computer startup, the client downloads and installs the MSI
+3. Installation runs with SYSTEM privileges (no user interaction needed)
+
+**Assigned vs Published:**
+- **Assigned (Computer)**: Installs automatically at boot. Users can't uninstall easily. **Best for mandatory software.**
+- **Assigned (User)**: Advertised in Start Menu, installs on first use. Follows the user to any computer.
+- **Published (User only)**: Available in "Programs and Features" for optional installation.
+
+**Limitations (why enterprises use SCCM/Intune):**
+- Only supports MSI files (no EXE installers)
+- No scheduling or retry logic
+- No detailed reporting
+- Requires network share access (problematic for remote workers)
+
+**Best Practices:**
+- Use UNC paths (`\\server\share`), never drive letters
+- Test on a small OU first
+- Keep MSI files on a highly available share (or DFS)
+
+> [!WARNING]
+> **Uninstallation**: If you delete the GPO or remove the package, it will **uninstall** from all computers. Use "Advanced → Uninstall when out of scope" carefully!
